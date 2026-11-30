@@ -9,6 +9,7 @@ from app.repositories.client import ClientRepository
 from app.repositories.export_record import ExportRecordRepository
 from app.repositories.update_history import UpdateHistoryRepository
 from app.schemas.export_record import ExportRecordCreate, ExportRecordUpdate
+from app.services.audit import log_record_flag
 from app.services.history import HistoryService
 from app.utils.pagination import PaginationParams, paginate
 
@@ -160,7 +161,9 @@ class ExportRecordService:
         record = self._records.get_with_relations(record_id)
         if not record:
             raise NotFoundError("Export record")
-        return self._records.set_flag(record_id, current_user.id, color)
+        result = self._records.set_flag(record_id, current_user.id, color)
+        log_record_flag(self._records.db, record, result)
+        return result
 
     def delete(self, record_id: UUID, current_user: User) -> None:
         record = self.get_or_404(record_id, current_user, check_edit=True)

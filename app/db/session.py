@@ -24,3 +24,7 @@ def get_db() -> Session:
         raise
     finally:
         db.close()
+
+
+# Register the audit-log flush listener for every Session (API, scripts, seeds).
+from app.services import audit as _audit  # noqa: E402, F401

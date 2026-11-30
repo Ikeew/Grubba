@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { PrivateRoute } from './PrivateRoute'
+import { AdminRoute } from './AdminRoute'
 
 import Login from '@/pages/Login'
 import Dashboard from '@/pages/Dashboard'
@@ -27,6 +28,8 @@ import DeconsolidationDetail from '@/pages/deconsolidations/DeconsolidationDetai
 
 import BillingList from '@/pages/billing/BillingList'
 import CompletedList from '@/pages/completed/CompletedList'
+
+import ReportsPage from '@/pages/reports/ReportsPage'
 
 import UserList from '@/pages/users/UserList'
 import UserForm from '@/pages/users/UserForm'
@@ -67,6 +70,10 @@ export const router = createBrowserRouter([
           { path: '/completed', element: <CompletedList /> },
           { path: '/users', element: <UserList /> },
           { path: '/users/new', element: <UserForm /> },
+          {
+            element: <AdminRoute />,
+            children: [{ path: '/reports', element: <ReportsPage /> }],
+          },
         ],
       },
     ],

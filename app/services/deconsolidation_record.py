@@ -12,6 +12,7 @@ from app.schemas.deconsolidation_record import (
     DeconsolidationRecordCreate,
     DeconsolidationRecordUpdate,
 )
+from app.services.audit import log_record_flag
 from app.services.history import HistoryService
 from app.utils.pagination import PaginationParams, paginate
 
@@ -163,7 +164,9 @@ class DeconsolidationRecordService:
         record = self._records.get_with_relations(record_id)
         if not record:
             raise NotFoundError("Deconsolidation record")
-        return self._records.set_flag(record_id, current_user.id, color)
+        result = self._records.set_flag(record_id, current_user.id, color)
+        log_record_flag(self._records.db, record, result)
+        return result
 
     def delete(self, record_id: UUID, current_user: User) -> None:
         record = self.get_or_404(record_id, current_user, check_edit=True)

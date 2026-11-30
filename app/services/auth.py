@@ -9,6 +9,7 @@ from app.core.security import (
     verify_password,
 )
 from app.models.user import User
+from app.services.audit import log_login, log_login_failed
 from app.repositories.user import UserRepository
 from app.schemas.auth import AccessTokenResponse, TokenResponse
 
@@ -17,12 +18,17 @@ class AuthService:
     def __init__(self, user_repo: UserRepository) -> None:
         self._users = user_repo
 
-    def login(self, email: str, password: str) -> TokenResponse:
+    def login(self, email: str, password: str, ip_address: str | None = None) -> TokenResponse:
         user = self._users.get_by_email(email)
+        bind = self._users.db.get_bind()
         if not user or not verify_password(password, user.hashed_password):
+            log_login_failed(bind, email, "Credenciais inválidas", user, ip_address)
             raise UnauthorizedError("Invalid email or password")
         if not user.is_active:
+            log_login_failed(bind, email, "Conta desativada", user, ip_address)
             raise UnauthorizedError("Account is disabled")
+
+        log_login(self._users.db, user, ip_address)
 
         return TokenResponse(
             access_token=create_access_token(user.id),

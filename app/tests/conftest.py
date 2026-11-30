@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -8,9 +10,14 @@ import app.db.models  # noqa: F401 — metadata completa para create_all
 from app.db.session import get_db
 from app.main import app
 
-SQLITE_TEST_URL = "sqlite:///./test.db"
+# Default SQLite; set TEST_DATABASE_URL to a throwaway PostgreSQL database to run
+# tests touching PostgreSQL-only types (ARRAY on fichas).
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite:///./test.db")
 
-engine = create_engine(SQLITE_TEST_URL, connect_args={"check_same_thread": False})
+engine = create_engine(
+    TEST_DATABASE_URL,
+    connect_args={"check_same_thread": False} if TEST_DATABASE_URL.startswith("sqlite") else {},
+)
 TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -22,9 +29,14 @@ def setup_db():
 
 
 def override_get_db():
+    # Mirrors app.db.session.get_db (commit on success, rollback on error)
     db = TestingSession()
     try:
         yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
 

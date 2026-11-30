@@ -1,3 +1,5 @@
+import type { ActivityFilterState, ProductivityFilterState, RecordFilterState } from '@/types/report'
+
 // Simple module-level store to persist list filters across route navigation
 export const filterStore = {
   // Export filters
@@ -46,4 +48,10 @@ export const filterStore = {
   billingCompletedTo: '',
   billingCreatedFrom: '',
   billingCreatedTo: '',
+
+  // Reports (admin) — null = not visited yet, page applies its defaults
+  reportsTab: 'activity' as string,
+  reportActivity: null as ActivityFilterState | null,
+  reportRecords: null as RecordFilterState | null,
+  reportProductivity: null as ProductivityFilterState | null,
 }

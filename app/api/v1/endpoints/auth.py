@@ -1,6 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
-from app.dependencies.auth import CurrentUser
+from app.dependencies.auth import CurrentUser, client_ip
 from app.dependencies.db import DbSession
 from app.repositories.user import UserRepository
 from app.schemas.auth import AccessTokenResponse, LoginRequest, RefreshRequest, TokenResponse
@@ -15,8 +15,8 @@ def _auth_service(db: DbSession) -> AuthService:
 
 
 @router.post("/login", response_model=TokenResponse, summary="Authenticate and receive tokens")
-def login(payload: LoginRequest, db: DbSession) -> TokenResponse:
-    return _auth_service(db).login(payload.email, payload.password)
+def login(payload: LoginRequest, request: Request, db: DbSession) -> TokenResponse:
+    return _auth_service(db).login(payload.email, payload.password, client_ip(request))
 
 
 @router.post("/refresh", response_model=AccessTokenResponse, summary="Refresh access token")
