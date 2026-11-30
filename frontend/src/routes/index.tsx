@@ -3,6 +3,7 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { PrivateRoute } from './PrivateRoute'
 import { AdminRoute } from './AdminRoute'
+import { BillingRoute } from './BillingRoute'
 
 import Login from '@/pages/Login'
 import Dashboard from '@/pages/Dashboard'
@@ -27,6 +28,8 @@ import DeconsolidationForm from '@/pages/deconsolidations/DeconsolidationForm'
 import DeconsolidationDetail from '@/pages/deconsolidations/DeconsolidationDetail'
 
 import BillingList from '@/pages/billing/BillingList'
+import ReceiptBuilder from '@/pages/billing/ReceiptBuilder'
+import ReceiptList from '@/pages/billing/ReceiptList'
 import CompletedList from '@/pages/completed/CompletedList'
 
 import ReportsPage from '@/pages/reports/ReportsPage'
@@ -66,7 +69,14 @@ export const router = createBrowserRouter([
           { path: '/deconsolidations/new', element: <DeconsolidationForm /> },
           { path: '/deconsolidations/:id', element: <DeconsolidationDetail /> },
           { path: '/deconsolidations/:id/edit', element: <DeconsolidationForm /> },
-          { path: '/billing', element: <BillingList /> },
+          {
+            element: <BillingRoute />,
+            children: [
+              { path: '/billing', element: <BillingList /> },
+              { path: '/billing/receipts', element: <ReceiptList /> },
+              { path: '/billing/receipts/new', element: <ReceiptBuilder /> },
+            ],
+          },
           { path: '/completed', element: <CompletedList /> },
           { path: '/users', element: <UserList /> },
           { path: '/users/new', element: <UserForm /> },

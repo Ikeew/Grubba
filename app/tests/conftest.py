@@ -29,7 +29,7 @@ def setup_db():
 
 
 def override_get_db():
-    # Mirrors app.db.session.get_db (commit on success, rollback on error)
+    # Espelha app.db.session.get_db: commit ao fim do request, rollback em erro
     db = TestingSession()
     try:
         yield db

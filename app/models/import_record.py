@@ -9,20 +9,16 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.base import TimestampMixin, UUIDPrimaryKeyMixin
-from app.models.export_record import FlagColor, MapType
+from app.models.export_record import FlagColor, MapType, Modality
 
 if TYPE_CHECKING:
+    from app.models.receipt import Receipt
     from app.models.client import Client
     from app.models.user import User
     from app.models.import_file import ImportFile
     from app.models.note import Note
     from app.models.update_history import UpdateHistory
     from app.models.port import Port
-
-
-class Modality(str, enum.Enum):
-    maritimo = "maritimo"
-    aereo = "aereo"
 
 
 class ImportStatus(str, enum.Enum):
@@ -127,9 +123,14 @@ class ImportRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     # --- Billing ---
     billing_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Recibo ativo que inclui esta ficha (NULL = sem recibo; volta a NULL se o recibo for cancelado)
+    receipt_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("receipts.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     # --- Relationships ---
     client: Mapped["Client"] = relationship(back_populates="import_records")
+    receipt: Mapped["Receipt | None"] = relationship(foreign_keys=[receipt_id])
     collaborator: Mapped["User | None"] = relationship(
         back_populates="import_records", foreign_keys=[collaborator_id]
     )

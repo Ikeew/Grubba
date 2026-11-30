@@ -1,10 +1,13 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import type { UserRole } from '@/types/common'
 
 interface NavItem {
   to: string
   label: string
   adminOnly?: boolean
+  /** Papéis com acesso (sobrepõe adminOnly) */
+  roles?: UserRole[]
   icon: React.ReactNode
 }
 
@@ -30,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/ports',
     label: 'Portos',
-    adminOnly: true,
+    roles: ['admin', 'manager'],
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z" />
@@ -110,7 +113,10 @@ export function Sidebar() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
 
-  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin)
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.roles) return !!user && item.roles.includes(user.role)
+    return !item.adminOnly || isAdmin
+  })
 
   return (
     <aside className="w-56 flex-shrink-0 bg-slate-900 text-slate-100 flex flex-col min-h-screen">

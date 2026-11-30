@@ -9,11 +9,26 @@ import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { useAuth } from '@/contexts/AuthContext'
+import { canManageBilling } from '@/utils/permissions'
+import { toApiMoney } from '@/utils/format'
+import type { ClientCreatePayload } from '@/types/client'
+
+const DEFAULT_VALUE_FIELDS = [
+  { name: 'valor_padrao_importacao_maritimo', label: 'Importação · Marítimo' },
+  { name: 'valor_padrao_importacao_aereo', label: 'Importação · Aéreo' },
+  { name: 'valor_padrao_exportacao_maritimo', label: 'Exportação · Marítimo' },
+  { name: 'valor_padrao_exportacao_aereo', label: 'Exportação · Aéreo' },
+  { name: 'valor_padrao_desconsolidacao_maritimo', label: 'Desconsolidação · Marítimo' },
+  { name: 'valor_padrao_desconsolidacao_aereo', label: 'Desconsolidação · Aéreo' },
+] as const
 
 export default function ClientForm() {
   const navigate = useNavigate()
   const { id } = useParams()
   const isEditing = !!id
+  const { user } = useAuth()
+  const canEditValues = canManageBilling(user)
 
   const { data: client, isLoading } = useClient(id ?? '')
   const createClient = useCreateClient()
@@ -35,15 +50,22 @@ export default function ClientForm() {
         phone: client.phone ?? undefined,
         address: client.address ?? undefined,
         notes: client.notes ?? undefined,
+        ...Object.fromEntries(DEFAULT_VALUE_FIELDS.map((f) => [f.name, client[f.name] ?? ''])),
       })
     }
   }, [client, reset])
 
   async function onSubmit(values: ClientFormValues) {
+    const payload: ClientCreatePayload = { ...values }
+    DEFAULT_VALUE_FIELDS.forEach((f) => { delete payload[f.name] })
+    // Colaborador não envia os valores padrão (o backend recusaria)
+    if (canEditValues) {
+      DEFAULT_VALUE_FIELDS.forEach((f) => { payload[f.name] = toApiMoney(values[f.name]) })
+    }
     if (isEditing) {
-      await updateClient.mutateAsync(values)
+      await updateClient.mutateAsync(payload)
     } else {
-      await createClient.mutateAsync(values)
+      await createClient.mutateAsync(payload)
     }
     navigate('/clients')
   }
@@ -79,6 +101,29 @@ export default function ClientForm() {
           <Textarea label="Endereço" rows={2} {...register('address')} />
           <Textarea label="Observações internas" rows={3} {...register('notes')} />
         </div>
+
+        {canEditValues && (
+          <div className="form-section">
+            <p className="form-section-title">Valores padrão de serviço</p>
+            <p className="text-xs text-slate-500">
+              Pré-preenchem o valor de cada ficha ao gerar um recibo, conforme o tipo e o transporte. Deixe em branco para informar na hora.
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              {DEFAULT_VALUE_FIELDS.map((f) => (
+                <Input
+                  key={f.name}
+                  label={`${f.label} (R$)`}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0,00"
+                  error={errors[f.name]?.message}
+                  {...register(f.name)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex justify-end gap-3">
           <Button type="button" variant="secondary" onClick={() => navigate('/clients')}>

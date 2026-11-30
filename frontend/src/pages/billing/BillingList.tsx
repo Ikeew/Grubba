@@ -19,8 +19,57 @@ import { filterStore } from '@/lib/filterStore'
 import type { ExportRecord } from '@/types/export'
 import type { ImportRecord } from '@/types/import'
 import type { DeconsolidationRecord } from '@/types/deconsolidation'
+import type { ReceiptRecordType } from '@/types/receipt'
+import { useDownloadReceiptPdf } from '@/hooks/useReceipts'
+import { canManageBilling } from '@/utils/permissions'
 
 type Tab = 'exports' | 'imports' | 'deconsolidations'
+
+/** "Gerar recibo" ou, se a ficha já tem recibo, selo + download. Só admin. */
+function ReceiptActions({
+  record,
+  recordType,
+}: {
+  record: ExportRecord | ImportRecord | DeconsolidationRecord
+  recordType: ReceiptRecordType
+}) {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const downloadPdf = useDownloadReceiptPdf()
+  if (!canManageBilling(user)) return null
+
+  const stop = (e: React.MouseEvent) => e.stopPropagation()
+
+  if (record.receipt) {
+    const { id, number } = record.receipt
+    return (
+      <span className="inline-flex items-center gap-1.5 ml-1.5" onDoubleClick={stop}>
+        <span className="px-2 py-1 rounded text-xs font-medium bg-green-50 text-green-700" title="Recibo gerado">
+          Recibo {number}
+        </span>
+        <button
+          onClick={(e) => { stop(e); downloadPdf.mutate({ id, number }) }}
+          className="px-2.5 py-1 rounded text-xs font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-brand-100 hover:text-brand-700"
+        >
+          Baixar
+        </button>
+      </span>
+    )
+  }
+
+  return (
+    <button
+      onClick={(e) => {
+        stop(e)
+        navigate(`/billing/receipts/new?client=${record.client.id}&type=${recordType}&record=${record.id}`)
+      }}
+      onDoubleClick={stop}
+      className="ml-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-brand-100 hover:text-brand-700"
+    >
+      Gerar recibo
+    </button>
+  )
+}
 
 const TAB_LABELS: Record<Tab, string> = {
   exports: 'Exportação',
@@ -163,7 +212,10 @@ export default function BillingList() {
 
   return (
     <div>
-      <PageHeader title="Faturamento" />
+      <PageHeader
+        title="Faturamento"
+        action={canManageBilling(user) ? { label: 'Recibos emitidos', onClick: () => navigate('/billing/receipts') } : undefined}
+      />
 
       {/* Tabs */}
       <div className="flex gap-1 mb-4 border-b border-slate-200">
@@ -261,19 +313,18 @@ export default function BillingList() {
             <EmptyState title="Nenhuma exportação pendente de faturamento." />
           ) : (
             <>
-              <table className="w-full text-xs">
+              <div className="overflow-x-auto">
+              <table className="w-full text-xs whitespace-nowrap">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Referência</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Cliente</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Data</th>
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Navio</th>
+                    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Modal.</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Porto</th>
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">ETS</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Colaborador</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">LPCO</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">DUE</th>
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Exportador</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Faturamento</th>
                   </tr>
                 </thead>
@@ -287,13 +338,13 @@ export default function BillingList() {
                       <td className="px-3 py-2 font-medium text-slate-700">{record.reference ?? '—'}</td>
                       <td className="px-3 py-2 text-slate-700">{record.client.name}</td>
                       <td className="px-3 py-2 text-slate-500">{formatDate(record.date)}</td>
-                      <td className="px-3 py-2 text-slate-500">{record.vessel ?? '—'}</td>
+                      <td className="px-3 py-2 text-slate-500">
+                        {record.modality ? MODALITY_LABELS[record.modality] : '—'}
+                      </td>
                       <td className="px-3 py-2 text-slate-500">{record.port?.name ?? '—'}</td>
-                      <td className="px-3 py-2 text-slate-500">{formatDate(record.ets)}</td>
                       <td className="px-3 py-2 text-slate-500">{record.collaborator?.full_name ?? '—'}</td>
                       <td className="px-3 py-2 text-slate-500">{record.lpco ?? '—'}</td>
                       <td className="px-3 py-2 text-slate-500">{record.due_25br ?? '—'}</td>
-                      <td className="px-3 py-2 text-slate-500">{record.exporter ?? '—'}</td>
                       <td className="px-3 py-2">
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleExportBilling.mutate(record.id) }}
@@ -302,11 +353,13 @@ export default function BillingList() {
                         >
                           Marcar faturado
                         </button>
+                        <ReceiptActions record={record} recordType="export" />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
               <Pagination
                 page={exportPage}
                 pages={exportData?.pages ?? 1}
@@ -328,7 +381,8 @@ export default function BillingList() {
             <EmptyState title="Nenhuma importação pendente de faturamento." />
           ) : (
             <>
-              <table className="w-full text-xs">
+              <div className="overflow-x-auto">
+              <table className="w-full text-xs whitespace-nowrap">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Referência</th>
@@ -371,11 +425,13 @@ export default function BillingList() {
                         >
                           Marcar faturado
                         </button>
+                        <ReceiptActions record={record} recordType="import" />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
               <Pagination
                 page={importPage}
                 pages={importData?.pages ?? 1}
@@ -397,7 +453,8 @@ export default function BillingList() {
             <EmptyState title="Nenhuma desconsolidação pendente de faturamento." />
           ) : (
             <>
-              <table className="w-full text-xs">
+              <div className="overflow-x-auto">
+              <table className="w-full text-xs whitespace-nowrap">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Referência</th>
@@ -408,6 +465,7 @@ export default function BillingList() {
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Armador</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Data</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Modal.</th>
+                    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Transporte</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Responsável</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Faturamento</th>
                   </tr>
@@ -429,6 +487,9 @@ export default function BillingList() {
                       <td className="px-3 py-2 text-slate-500">
                         {record.modality ? DECONSOLIDATION_MODALITY_LABELS[record.modality] : '—'}
                       </td>
+                      <td className="px-3 py-2 text-slate-500">
+                        {record.transport_modality ? MODALITY_LABELS[record.transport_modality] : '—'}
+                      </td>
                       <td className="px-3 py-2 text-slate-500">{record.collaborator?.full_name ?? '—'}</td>
                       <td className="px-3 py-2">
                         <button
@@ -438,11 +499,13 @@ export default function BillingList() {
                         >
                           Marcar faturado
                         </button>
+                        <ReceiptActions record={record} recordType="deconsolidation" />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
               <Pagination
                 page={deconsolidationPage}
                 pages={deconsolidationData?.pages ?? 1}

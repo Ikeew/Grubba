@@ -1,7 +1,7 @@
 """Add audit_logs table (system-wide activity log for admin reports) + backfill
 
-Revision ID: r7a8b9c0d1e2
-Revises: q6f7a8b9c0d1
+Revision ID: t9c0d1e2f3a4
+Revises: s8b9c0d1e2f3
 Branch Labels: None
 Depends On: None
 
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = 'r7a8b9c0d1e2'
-down_revision: Union[str, None] = 'q6f7a8b9c0d1'
+revision: str = 't9c0d1e2f3a4'
+down_revision: Union[str, None] = 's8b9c0d1e2f3'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -78,7 +78,7 @@ def upgrade() -> None:
             JOIN {table} r ON r.id = uh.{fk}
             LEFT JOIN clients c ON c.id = r.client_id
             LEFT JOIN users u ON u.id = uh.changed_by_id
-            WHERE uh.record_type = '{rt_name}'
+            WHERE uh.record_type::text = '{rt_name}'
             """
         )
 

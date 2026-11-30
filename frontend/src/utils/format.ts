@@ -46,6 +46,7 @@ export function formatFieldName(field: string): string {
     comex_released_date: 'Data Liberação Comex',
     // Importação
     modality: 'Modalidade',
+    transport_modality: 'Transporte',
     importer: 'Importador',
     ce_mercante: 'CE Mercante',
     awb_bl: 'AWB/BL',
@@ -131,7 +132,7 @@ export function formatFieldValue(fieldName: string, value: string | null | undef
     return value === 'vegetal' ? 'Vegetal' : value === 'animal' ? 'Animal' : value
   }
 
-  if (fieldName === 'modality') {
+  if (fieldName === 'modality' || fieldName === 'transport_modality') {
     return value === 'maritimo' ? 'Marítimo' : value === 'aereo' ? 'Aéreo' : value
   }
 
@@ -167,4 +168,22 @@ export function formatFieldValue(fieldName: string, value: string | null | undef
   }
 
   return value
+}
+
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** '1234.5' | 1234.5 -> 'R$ 1.234,50' (vazio/inválido -> '—') */
+export function formatBRL(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—'
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? BRL.format(n) : '—'
+}
+
+/** Texto digitado ('150,5' / '150.50') -> string decimal para a API ('150.50'); vazio -> null */
+export function toApiMoney(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null
+  const trimmed = String(value).trim()
+  if (!trimmed) return null
+  const n = Number(trimmed.replace(',', '.'))
+  return Number.isFinite(n) ? n.toFixed(2) : null
 }

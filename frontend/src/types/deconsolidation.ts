@@ -1,5 +1,6 @@
-import type { ClientSummary, DeconsolidationStatus, RecordFlag } from './common'
+import type { ClientSummary, DeconsolidationStatus, ReceiptSummary, RecordFlag } from './common'
 import type { UserSummary } from './export'
+import type { Modality } from './import'
 
 export type DeconsolidationModality = 'importacao' | 'exportacao'
 
@@ -16,6 +17,7 @@ export interface DeconsolidationRecord {
   date: string | null
   status: DeconsolidationStatus
   modality: DeconsolidationModality | null
+  transport_modality: Modality | null
   consignee: string | null
   services: DeconsolidationService[]
   ce_mercante: string | null
@@ -26,6 +28,7 @@ export interface DeconsolidationRecord {
   observations: string | null
   completed_at: string | null
   billing_completed: boolean
+  receipt: ReceiptSummary | null
   flags: RecordFlag[]
   client: ClientSummary
   collaborator: UserSummary | null
@@ -39,6 +42,7 @@ export interface DeconsolidationRecordPayload {
   date?: string
   status?: DeconsolidationStatus
   modality?: DeconsolidationModality
+  transport_modality?: Modality
   consignee?: string
   services?: DeconsolidationService[]
   ce_mercante?: string

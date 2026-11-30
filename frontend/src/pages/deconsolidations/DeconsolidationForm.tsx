@@ -8,7 +8,6 @@ import {
   useCreateDeconsolidation,
   useUpdateDeconsolidation,
 } from '@/hooks/useDeconsolidations'
-import { useClientList } from '@/hooks/useClients'
 import { useUserList } from '@/hooks/useUsers'
 import {
   deconsolidationSchema,
@@ -29,6 +28,7 @@ import {
 import {
   DECONSOLIDATION_MODALITY_LABELS,
   DECONSOLIDATION_STATUS_LABELS,
+  MODALITY_LABELS,
 } from '@/utils/constants'
 import { parseApiError } from '@/utils/parseApiError'
 
@@ -45,6 +45,11 @@ const MODALITY_OPTIONS = [
   ...Object.entries(DECONSOLIDATION_MODALITY_LABELS).map(([v, l]) => ({ value: v, label: l })),
 ]
 
+const TRANSPORT_OPTIONS = [
+  { value: '', label: 'Selecionar...' },
+  ...Object.entries(MODALITY_LABELS).map(([v, l]) => ({ value: v, label: l })),
+]
+
 export default function DeconsolidationForm() {
   const navigate = useNavigate()
   const { id } = useParams()
@@ -57,12 +62,10 @@ export default function DeconsolidationForm() {
   const today = new Date().toISOString().slice(0, 10)
 
   const { data: record, isLoading: loadingRecord } = useDeconsolidation(id ?? '')
-  const { data: clients } = useClientList({ page_size: 100 })
   const { data: users } = useUserList(isAdmin)
   const createRecord = useCreateDeconsolidation()
   const updateRecord = useUpdateDeconsolidation(id ?? '')
 
-  const clientOptions = (clients?.items ?? []).map((c) => ({ value: c.id, label: c.name }))
   const userOptions = [
     { value: '', label: 'Selecionar responsável...' },
     ...(users?.items ?? []).map((u) => ({ value: u.id, label: u.full_name })),
@@ -78,7 +81,7 @@ export default function DeconsolidationForm() {
     formState: { errors, isSubmitting },
   } = useForm<DeconsolidationFormValues>({
     resolver: zodResolver(deconsolidationSchema),
-    defaultValues: { date: today },
+    defaultValues: { date: today, transport_modality: 'maritimo' },
   })
 
   useEffect(() => {
@@ -95,6 +98,7 @@ export default function DeconsolidationForm() {
         date: record.date ?? '',
         status: record.status,
         modality: record.modality ?? '',
+        transport_modality: record.transport_modality ?? '',
         consignee: record.consignee ?? '',
         services: record.services ?? [],
         ce_mercante: record.ce_mercante ?? '',
@@ -164,7 +168,6 @@ export default function DeconsolidationForm() {
                   label="Cliente *"
                   value={field.value}
                   onChange={field.onChange}
-                  clients={clientOptions}
                   error={errors.client_id?.message}
                 />
               )}
@@ -173,6 +176,7 @@ export default function DeconsolidationForm() {
             <Input label="Data" type="date" disabled {...register('date')} />
             <Select label="Status" options={STATUS_OPTIONS} {...register('status')} />
             <Select label="Modalidade" options={MODALITY_OPTIONS} {...register('modality')} />
+            <Select label="Transporte" options={TRANSPORT_OPTIONS} {...register('transport_modality')} />
             <Input label="Consignatário" {...register('consignee')} />
             {isAdmin ? (
               <Select label="Responsável" options={userOptions} {...register('collaborator_id')} />
