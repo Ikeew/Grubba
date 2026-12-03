@@ -118,6 +118,7 @@ class ImportRecordRepository(BaseRepository[ImportRecord]):
                 or_(
                     Client.name.ilike(f"%{search}%"),
                     ImportRecord.reference.ilike(f"%{search}%"),
+                    ImportRecord.di_duimp_dta.ilike(f"%{search}%"),
                 )
             )
         if vessel is not None:
