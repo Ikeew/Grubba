@@ -273,10 +273,10 @@ export default function ImportList() {
           <div className="flex flex-wrap gap-2 items-center">
             <input
               type="text"
-              placeholder="Buscar por cliente ou referência..."
+              placeholder="Buscar por cliente, referência ou DI/DUIMP..."
               value={searchInput}
               onChange={(e) => { filterStore.importSearch = e.target.value; setSearchInput(e.target.value) }}
-              className="border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 w-64"
+              className="border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 w-72"
             />
             <input
               type="text"
